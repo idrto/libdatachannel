@@ -438,6 +438,7 @@ int rtcCreatePeerConnection(const rtcConfiguration *config) {
 		c.enableIceTcp = config->enableIceTcp;
 		c.enableIceUdpMux = config->enableIceUdpMux;
 		c.disableAutoNegotiation = config->disableAutoNegotiation;
+		c.disableAutoGathering = config->disableAutoGathering;
 		c.forceMediaTransport = config->forceMediaTransport;
 
 		if (config->mtu > 0)
@@ -602,6 +603,21 @@ int rtcSetRemoteDescription(int pc, const char *sdp, const char *type) {
 			throw std::invalid_argument("Unexpected null pointer for remote description");
 
 		peerConnection->setRemoteDescription({string(sdp), type ? string(type) : ""});
+		return RTC_ERR_SUCCESS;
+	});
+}
+
+int rtcGatherLocalCandidates(int pc, const char **iceServers, int iceServersCount) {
+	return wrap([&] {
+		auto peerConnection = getPeerConnection(pc);
+		std::vector<IceServer> additional;
+		if (iceServers) {
+			for (int i = 0; i < iceServersCount; ++i) {
+				if (iceServers[i])
+					additional.emplace_back(string(iceServers[i]));
+			}
+		}
+		peerConnection->gatherLocalCandidates(std::move(additional));
 		return RTC_ERR_SUCCESS;
 	});
 }
